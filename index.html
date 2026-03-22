@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickCut - Multi-Role App</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-5">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        function App() {
+            const [role, setRole] = useState("customer");
+            const [services, setServices] = useState([
+                { id: 1, name: "Haircut", price: 100 },
+                { id: 2, name: "Shaving", price: 50 }
+            ]);
+            const [bookings, setBookings] = useState([]);
+
+            return (
+                <div class="max-w-md mx-auto bg-white p-6 rounded-xl shadow-lg">
+                    <h1 class="text-2xl font-bold mb-4 text-center text-orange-600">QuickCut App ✂️</h1>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700">Select Role:</label>
+                        <select value={role} onChange={(e) => setRole(e.target.value)} class="w-full border p-2 rounded-md">
+                            <option value="customer">Customer</option>
+                            <option value="salon">Salon Owner</option>
+                            <option value="agent">Agent</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    {role === "customer" && <Customer services={services} bookings={bookings} setBookings={setBookings} />}
+                    {role === "salon" && <Salon services={services} setServices={setServices} bookings={bookings} setBookings={setBookings} />}
+                    {role === "agent" && <Agent />}
+                    {role === "admin" && <Admin bookings={bookings} />}
+                </div>
+            );
+        }
+
+        function Customer({ services, bookings, setBookings }) {
+            const bookService = (service) => {
+                const newBooking = { id: Date.now(), service: service.name, price: service.price + 5, status: "Pending" };
+                setBookings([...bookings, newBooking]);
+                alert("Booking Request Bheji Gayi!");
+            };
+            return (
+                <div>
+                    <h2 class="font-bold text-lg mb-2">Available Services</h2>
+                    {services.map(s => (
+                        <div key={s.id} class="flex justify-between items-center border-b py-2">
+                            <span>{s.name} - ₹{s.price}</span>
+                            <button onClick={() => bookService(s)} class="bg-blue-500 text-white px-3 py-1 rounded text-sm">Book (+₹5)</button>
+                        </div>
+                    ))}
+                    <h2 class="font-bold text-lg mt-6 mb-2">My Bookings</h2>
+                    {bookings.length === 0 ? <p class="text-gray-400">No bookings yet.</p> : 
+                        bookings.map(b => (
+                            <div key={b.id} class="text-sm bg-gray-50 p-2 mb-1 rounded flex justify-between">
+                                <span>{b.service} - ₹{b.price}</span>
+                                <span class={b.status === "Accepted" ? "text-green-600" : "text-orange-500"}>{b.status}</span>
+                            </div>
+                        ))
+                    }
+                </div>
+            );
+        }
+
+        function Salon({ services, setServices, bookings, setBookings }) {
+            const [name, setName] = useState("");
+            const [price, setPrice] = useState("");
+            const addService = () => {
+                if(!name || !price) return;
+                setServices([...services, { id: Date.now(), name, price: parseInt(price) }]);
+                setName(""); setPrice("");
+            };
+            const updateStatus = (id, status) => {
+                setBookings(bookings.map(b => b.id === id ? { ...b, status } : b));
+            };
+            return (
+                <div>
+                    <h2 class="font-bold text-lg mb-2">Manage Services</h2>
+                    <input placeholder="Service Name" value={name} onChange={e => setName(e.target.value)} class="border p-1 w-full mb-2" />
+                    <input placeholder="Price" type="number" value={price} onChange={e => setPrice(e.target.value)} class="border p-1 w-full mb-2" />
+                    <button onClick={addService} class="bg-green-600 text-white w-full py-1 rounded mb-4">Add Service</button>
+                    
+                    <h2 class="font-bold text-lg mb-2">Customer Bookings</h2>
+                    {bookings.map(b => (
+                        <div key={b.id} class="border p-2 mb-2 rounded bg-gray-50">
+                            <p>{b.service} - <span class="font-bold">{b.status}</span></p>
+                            <div class="flex gap-2 mt-2">
+                                <button onClick={() => updateStatus(b.id, "Accepted")} class="bg-green-500 text-white px-2 py-1 text-xs rounded">Accept</button>
+                                <button onClick={() => updateStatus(b.id, "Rejected")} class="bg-red-500 text-white px-2 py-1 text-xs rounded">Reject</button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        function Agent() {
+            return <div class="p-4 bg-yellow-50 rounded"><strong>Agent Mode:</strong> Manage listings and upload salon photos.</div>;
+        }
+
+        function Admin({ bookings }) {
+            return <div class="p-4 bg-purple-50 rounded text-center"><strong>Admin Dashboard:</strong> Total Bookings: {bookings.length}</div>;
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
